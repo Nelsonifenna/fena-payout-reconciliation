@@ -50,7 +50,7 @@ for i in $(seq 0 $((count-1))); do
   cp "$lab/rattle-tolk.json" "$EVIDENCE/$id-manifest.json"
   cp "$lab/tests/reconcile.test.tolk" "$EVIDENCE/$id-test.tolk"
   (cd "$lab" && record "$id-check" rattle-tolk check --json) || overall=1
-  (cd "$lab" && record "$id-replay" rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case payout --json) || overall=1
+  (cd "$lab" && record "$id-replay" rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json) || overall=1
 done
 
 # Net-only negative control on the trap case, then restore and replay saved failure.
@@ -60,11 +60,11 @@ perl -0pi -e 's/m\.supplied == m\.poolSupply && m\.borrowed == m\.poolBorrow/m.s
 grep -n 'consistent =' "$trap_lab/contracts/Reconciliation.tolk" | tee "$EVIDENCE/net-only-rule.txt"
 (cd "$trap_lab" && record net-only-check rattle-tolk check --json); net_check=$?
 negative_bundle=$(readlink -f "$trap_lab/.rattle-tolk/runs/latest/bundle.json")
-(cd "$trap_lab" && record net-only-replay rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case payout --json); net_replay=$?
+(cd "$trap_lab" && record net-only-replay rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json); net_replay=$?
 cp "$EVIDENCE/Reconciliation.original.tolk" "$trap_lab/contracts/Reconciliation.tolk"
 (cd "$trap_lab" && record restored-check rattle-tolk check --json) || overall=1
-(cd "$trap_lab" && record restored-replay rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case payout --json) || overall=1
-(cd "$trap_lab" && record saved-failure-replay rattle-tolk replay "$negative_bundle" --case payout --json); saved_replay=$?
+(cd "$trap_lab" && record restored-replay rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json) || overall=1
+(cd "$trap_lab" && record saved-failure-replay rattle-tolk replay "$negative_bundle" --case positions --json); saved_replay=$?
 echo "net_only_check_exit=$net_check net_only_replay_exit=$net_replay saved_failure_replay_exit=$saved_replay" | tee -a "$EVIDENCE/exits.txt"
 [ "$net_check" = 4 ] && [ "$net_replay" = 4 ] && [ "$saved_replay" = 4 ] || overall=1
 
