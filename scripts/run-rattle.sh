@@ -49,8 +49,9 @@ for i in $(seq 0 $((count-1))); do
   record "$id-adapt" python3 scripts/adapt_lab.py "$lab" payout/cases.json "$i" || overall=1
   cp "$lab/rattle-tolk.json" "$EVIDENCE/$id-manifest.json"
   cp "$lab/tests/reconcile.test.tolk" "$EVIDENCE/$id-test.tolk"
-  (cd "$lab" && record "$id-check" rattle-tolk check --json) || overall=1
-  (cd "$lab" && record "$id-replay" rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json) || overall=1
+  expected=$(python3 -c "import json; print(0 if json.load(open('payout/cases.json'))['cases'][$i]['expectedConsistent'] else 4)")
+  (cd "$lab" && record "$id-check" rattle-tolk check --json); code=$?; [ "$code" = "$expected" ] || overall=1
+  (cd "$lab" && record "$id-replay" rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json); code=$?; [ "$code" = "$expected" ] || overall=1
 done
 
 # Net-only negative control on the trap case, then restore and replay saved failure.

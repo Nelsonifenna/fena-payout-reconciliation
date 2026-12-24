@@ -40,7 +40,7 @@ for test_path in sorted((lab / "tests").glob("*.tolk")):
     def replace(match):
         vals = next(values)
         return match.group(1) + ", ".join(str(v) for v in vals) + match.group(2)
-    text, count = re.subn(r"(sendSnapshot\(agent,\s*)[0-9]+,\s*[0-9]+,\s*[0-9]+,\s*[0-9]+(\))", replace, text)
+    text, count = re.subn(r"(sendSnapshot\(agent,\s*)[^)]+(\))", replace, text)
     if count != 2:
         raise SystemExit(f"expected 2 Snapshot sends in {test_path}, found {count}")
     test_path.write_text(text)
