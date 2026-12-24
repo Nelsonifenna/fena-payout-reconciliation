@@ -1,0 +1,49 @@
+name: Check payout reconciliation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Free runner disk space
+        shell: bash
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          df -h
+      - name: Install pinned Acton
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/acton-bin"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 https://github.com/ton-blockchain/acton/releases/download/v1.2.1/acton-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/acton.tar.gz"
+          sha256sum "$RUNNER_TEMP/acton.tar.gz"
+          tar -xzf "$RUNNER_TEMP/acton.tar.gz" -C "$RUNNER_TEMP/acton-bin"
+          ACTON_BIN=$(find "$RUNNER_TEMP/acton-bin" -type f -name acton | head -1)
+          chmod +x "$ACTON_BIN"
+          dirname "$ACTON_BIN" >> "$GITHUB_PATH"
+          "$ACTON_BIN" --version
+      - name: Run payout checks
+        shell: bash
+        run: bash scripts/run-rattle.sh
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: payout-evidence
+          path: evidence
+          if-no-files-found: warn
+          retention-days: 30
