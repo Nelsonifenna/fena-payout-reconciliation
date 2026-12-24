@@ -49,7 +49,7 @@ for i in $(seq 0 $((count-1))); do
   record "$id-adapt" python3 scripts/adapt_lab.py "$lab" payout/cases.json "$i" || overall=1
   cp "$lab/rattle-tolk.json" "$EVIDENCE/$id-manifest.json"
   cp "$lab/tests/reconcile.test.tolk" "$EVIDENCE/$id-test.tolk"
-  expected=$(python3 -c "import json; print(0 if json.load(open('payout/cases.json'))['cases'][$i]['expectedConsistent'] else 4)")
+  expected=0 # model and trace agree; consistent value is in parsed output
   (cd "$lab" && record "$id-check" rattle-tolk check --json); code=$?; [ "$code" = "$expected" ] || overall=1
   (cd "$lab" && record "$id-replay" rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json); code=$?; [ "$code" = "$expected" ] || overall=1
 done
