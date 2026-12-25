@@ -1,0 +1,15 @@
+from Prim.Native.Nat use ℕ
+from native.Bool use eqb
+from std.Bool use Bool, cond, false, ◌&&◌
+
+abbrev pub deductions : ℕ → ℕ → ℕ → ℕ → ℕ
+deductions fees refunds tax carryover = fees + refunds + tax + carryover
+
+abbrev pub payout : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+payout gross fees refunds tax carryover =
+    gross - deductions fees refunds tax carryover
+
+abbrev pub components_equal :
+    ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool
+components_equal g1 f1 r1 t1 c1 g2 f2 r2 t2 c2 =
+    eqb g1 g2 && eqb f1 f2 && eqb r1 r2 && eqb t1 t2 && eqb c1 c2
