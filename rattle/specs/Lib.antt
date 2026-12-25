@@ -1,6 +1,9 @@
 from Prim.Native.Nat use ℕ
+from Prim.Native.Nat use ◌+◌
+from Prim.Native.Nat use ◌-◌
 from native.Bool use eqb
 from std.Bool use Bool, cond, false, ◌&&◌
+
 
 abbrev pub deductions : ℕ → ℕ → ℕ → ℕ → ℕ
 deductions fees refunds tax carryover = fees + refunds + tax + carryover
