@@ -59,3 +59,39 @@ The checker turns a manual payout review into six repeatable cases with replayab
 ## Friction log
 
 See [FRICTION.md](FRICTION.md)
+
+## Rattle native version
+
+Following maintainer advice, the reconciliation logic now lives directly in Rattle, with no Tolk and no blockchain. Python only imports CSV reports.
+
+Working directory: `rattle`
+
+```bash
+bazel build //:program
+bazel run //:program
+```
+
+`src/main.rt` states properties as `requires` and `ensures` clauses, proved by AnTT during the build:
+
+- payout equals gross minus fees, refunds, tax and carryover, in integer cents
+- component equality implies payout equality
+- net equality does not imply component equality: fees up 100 cents and refunds down 100 cents keep payout unchanged and are still caught
+- amounts are `u64` cents, so nonnegative by type, with explicit bounds and deduction totals in `requires`, no silent overflow assumption
+
+`specs/Lib.antt` defines payout and component equality. `proofs/Lib.antt` sets the default tactic. A build exit 0 is the proof verdict. Until the Actions run finishes, proof status is unproved, not claimed.
+
+## Import real reports
+
+Working directory: repository root
+
+```bash
+python3 payout/import_reports.py --sales sales.csv --payout payout.csv
+python3 payout/import_reports.py --sales sales.csv --payout payout.csv --json
+python3 -m unittest payout/test_import_reports.py -v
+```
+
+Headers are flexible, Selar and Gumroad style names both map: gross sales or amount, platform fee or commission, refunds, tax withheld or vat, carryover, net amount. Money normalizes to integer cents. Output lists each component discrepancy, net-only traps, runtime, and time saved against a manual estimate of two minutes per row, adjustable with `--manual-minutes-per-row`.
+
+Sample files in `payout/sample/` use the real Football Page Content System price, 29 dollars, and its free sample. Quantities and the fee difference are sample only, no actual sales are claimed. The sample payout report charges 100 cents more in fees, so the importer exits 1 with one discrepancy.
+
+Local result, working directory repository root, command `python3 -m unittest payout/test_import_reports.py -v`, result 4 tests passed. Command `python3 payout/import_reports.py --sales payout/sample/sales.csv --payout payout/sample/payout.csv`, result one fee discrepancy of 100 cents, exit 1, as designed for the sample.

@@ -51,3 +51,23 @@ Command: submit documentation changes
 Result: maintainer review said existing formatting conventions were not followed. The EVAA README uses short lines without trailing periods in prose, while the submitted text mixed wrapped prose and sentence punctuation
 
 Value impact: contributor time spent on style review instead of behaviour. A formatter or a short style note in the template would prevent it
+
+## Four-field limit was the template, not Rattle
+
+Working directory: repository root
+
+Command: maintainer review of the payout checker, then rewrite in `rattle/src/main.rt`
+
+Result: the EVAA template aggregates deductions, so a fee rise hidden by a refund fall passes the Tolk model while the Python checker catches it. Rattle itself has no four-field limit. The native version takes gross, fees, refunds, tax and carryover as separate `u64` cent values and proves the fee and refund swap trap in `fee_refund_swap_trap`
+
+Value impact: the blind spot closes without Tolk or blockchain. Python stays for CSV import only, which is the part Rattle should not do
+
+## Proof verdict needs the full build
+
+Working directory: `rattle`
+
+Command: `bazel build //:program`
+
+Result: not run locally, the pinned alpha.2 toolchain and Bazel run in GitHub Actions with 16 GiB class runner. Proof status is unproved until that build exits 0. The `.dev` target gives feedback only and no verdict, per the Rattle skill
+
+Value impact: a green Actions build is the evidence to show the maintainer, not a local claim
