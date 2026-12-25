@@ -1,0 +1,42 @@
+name: Prove payout reconciliation in Rattle
+on:
+  workflow_dispatch:
+  push:
+    paths: ["rattle/**", "payout/**", ".github/workflows/rattle.yml"]
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "24"}
+      - name: Python import tests
+        run: |
+          python3 -m unittest payout/test_import_reports.py -v
+          python3 payout/check_payouts.py
+          python3 payout/import_reports.py --sales payout/sample/sales.csv --payout payout/sample/payout.csv || test $? -eq 1
+      - name: Install pinned Rattle alpha.2
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 https://ever-guild.github.io/rattle/install -o "$RUNNER_TEMP/rattle-install"
+          echo "54a832daa2dcc78c44efadc95c92b9f42f6ab251c387809256b73a7d59d0eb48  $RUNNER_TEMP/rattle-install" | sha256sum -c -
+          bash "$RUNNER_TEMP/rattle-install" --tag 1.0.0-alpha.2 --prefix "$RUNNER_TEMP/rattle-prefix"
+          release="$RUNNER_TEMP/rattle-prefix/share/rattle/1.0.0-alpha.2"
+          test -x "$release/bin/rattle"
+          ln -s "$release/source" rattle/.rattle
+          echo "$release/bin" >> "$GITHUB_PATH"
+      - name: Install Bazelisk as bazel
+        run: |
+          curl -fsSL https://github.com/bazelbuild/bazelisk/releases/download/v1.26.0/bazelisk-linux-amd64 -o "$RUNNER_TEMP/bazel"
+          chmod +x "$RUNNER_TEMP/bazel"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Prove and run Rattle program
+        working-directory: rattle
+        run: |
+          set -euo pipefail
+          echo "working_directory=$PWD command=bazel build //:program"
+          bazel build //:program
+          echo "working_directory=$PWD command=bazel run //:program"
+          bazel run //:program
