@@ -1,0 +1,78 @@
+#![targets("x86_64-linux")]
+
+// Amounts are integer cents. u64 gives nonnegative bounds by type.
+// Every requires clause states the no-overflow and no-underflow facts
+// a caller must prove. Nothing is assumed silently.
+
+#[total]
+pub fn payout(gross: u64, fees: u64, refunds: u64, tax: u64, carryover: u64) -> u64
+    requires { fees + refunds + tax + carryover ≤ gross }
+    requires { gross ≤ 1000000000000 }
+    ensures { result ≡ specs.payout gross fees refunds tax carryover }
+    ensures { result + fees + refunds + tax + carryover ≡ gross }
+{
+    gross - fees - refunds - tax - carryover
+}
+
+#[total]
+pub fn components_equal(
+    g1: u64, f1: u64, r1: u64, t1: u64, c1: u64,
+    g2: u64, f2: u64, r2: u64, t2: u64, c2: u64,
+) -> bool
+    ensures { result ≡ specs.components_equal g1 f1 r1 t1 c1 g2 f2 r2 t2 c2 }
+{
+    g1 == g2 && f1 == f2 && r1 == r2 && t1 == t2 && c1 == c2
+}
+
+// Property: component equality implies payout equality.
+#[total]
+pub fn equal_components_equal_payout(
+    g1: u64, f1: u64, r1: u64, t1: u64, c1: u64,
+    g2: u64, f2: u64, r2: u64, t2: u64, c2: u64,
+) -> bool
+    requires { f1 + r1 + t1 + c1 ≤ g1 }
+    requires { f2 + r2 + t2 + c2 ≤ g2 }
+    requires { g1 ≤ 1000000000000 }
+    requires { g2 ≤ 1000000000000 }
+    ensures {
+        specs.components_equal g1 f1 r1 t1 c1 g2 f2 r2 t2 c2 ≡ true →
+        specs.payout g1 f1 r1 t1 c1 ≡ specs.payout g2 f2 r2 t2 c2
+    }
+    ensures { result ≡ specs.components_equal g1 f1 r1 t1 c1 g2 f2 r2 t2 c2 }
+{
+    components_equal(g1, f1, r1, t1, c1, g2, f2, r2, t2, c2)
+}
+
+// Property: net equality does not imply component equality.
+// Fees rise by 100 cents and refunds fall by 100 cents. Payout is
+// unchanged, components differ, and the checker must say so.
+#[total]
+pub fn fee_refund_swap_trap(
+    gross: u64, fees: u64, refunds: u64, tax: u64, carryover: u64,
+) -> bool
+    requires { refunds ≥ 100 }
+    requires { fees + refunds + tax + carryover ≤ gross }
+    requires { gross ≤ 1000000000000 }
+    ensures {
+        specs.payout gross fees refunds tax carryover ≡
+        specs.payout gross (fees + 100) (refunds - 100) tax carryover
+    }
+    ensures {
+        specs.components_equal gross fees refunds tax carryover
+            gross (fees + 100) (refunds - 100) tax carryover ≡ false
+    }
+    ensures { result ≡ false }
+{
+    components_equal(
+        gross, fees, refunds, tax, carryover,
+        gross, fees + 100, refunds - 100, tax, carryover,
+    )
+}
+
+#[unconfined]
+fn main() {
+    // Sample period in cents, generated input replaces these values.
+    let paid = payout(10000, 800, 500, 200, 0);
+    let trap_caught = !fee_refund_swap_trap(10000, 800, 500, 200, 0);
+    println!("payout_cents={paid} fee_refund_swap_caught={trap_caught}");
+}
